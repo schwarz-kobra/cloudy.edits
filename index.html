@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>cloudy.edits — Video Branding Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0b14;--panel:#141426;--line:#292943;--muted:#a5a4bd;--text:#f6f4ff;--accent:#a78bfa;--accent2:#7c5ce7}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 80% -10%,#30214f 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,Segoe UI,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:28px 20px 60px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:54px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px;letter-spacing:-.5px}
+.cloud{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#c4b5fd,#7c5ce7);display:grid;place-items:center;color:#171126;font-size:23px;box-shadow:0 8px 30px #8b5cf644}
+.pill{border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:#c9c3e6;font-size:12px}
+.hero{max-width:720px;margin-bottom:28px}
+.eyebrow{color:#c4b5fd;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:800}
+.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.04;letter-spacing:-2px;margin:12px 0}
+.hero p{color:var(--muted);max-width:650px}
+.layout{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}
+.panel{background:linear-gradient(180deg,#17172a,#11111e);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 60px #0003}
+.panel h2{font-size:16px;margin:0 0 14px}
+.drop{border:1px dashed #5c527d;background:#17152a;border-radius:15px;padding:24px;text-align:center;cursor:pointer;transition:.2s;display:block}
+.drop:hover{border-color:var(--accent);background:#201a35}
+.drop strong{display:block;margin:7px 0}
+.muted{color:var(--muted);font-size:13px}
+.preview{margin-top:16px;background:#080810;border:1px solid var(--line);border-radius:14px;min-height:220px;display:grid;place-items:center;overflow:hidden;padding:8px}
+.stage{position:relative;display:inline-flex;max-width:100%;max-height:430px;align-items:center;justify-content:center}
+.stage video{display:none;max-width:100%;max-height:430px;border-radius:8px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;border-radius:8px}
+.preview .hint{color:#77758d;text-align:center;padding:30px}
+.field{margin:16px 0}
+.field label{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#ded9f3;margin-bottom:7px}
+.field input[type=file]{display:none}
+.field input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0d0d19;color:var(--text);cursor:pointer}
+.btn{border:0;border-radius:11px;padding:12px 16px;background:linear-gradient(135deg,#b9a2ff,#8866ed);color:#171126;font-weight:800;cursor:pointer;width:100%;margin-top:10px;transition:opacity .15s,transform .1s}
+.btn:hover:not(:disabled){filter:brightness(1.05)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.secondary{background:#24223a;color:#e8e2ff;border:1px solid #393454}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.status{font-size:12px;color:#c4b5fd;margin-top:12px;min-height:18px;word-break:break-word}
+.notice{font-size:12px;color:#aaa6c1;border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+.hidden{display:none!important}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.top{margin-bottom:36px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <div class="brand"><div class="cloud">☁</div><span>cloudy.edits</span></div>
+    <span class="pill">VIDEO BRANDING STUDIO · V1</span>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">Edit. Brand. Export.</div>
+    <h1>Dein Video.<br><span style="color:#b9a2ff">Dein Look.</span></h1>
+    <p>Lade dein fertiges Video und dein eigenes Logo hoch. Positioniere dein Branding in der Vorschau und exportiere dein Video.</p>
+  </section>
+
+  <section class="layout">
+    <div class="panel">
+      <h2>01 · Video-Vorschau</h2>
+      <label class="drop" for="videoFile">
+        <div style="font-size:30px">↥</div>
+        <strong>Video auswählen</strong>
+        <span class="muted">MP4, MOV oder WebM · bleibt auf deinem Gerät</span>
+      </label>
+      <input id="videoFile" type="file" accept="video/*" class="hidden">
+
+      <div class="preview" id="preview">
+        <div class="hint" id="previewHint">Deine Videovorschau erscheint hier.</div>
+        <div class="stage" id="stage">
+          <video id="video" controls playsinline></video>
+          <canvas id="overlay"></canvas>
+        </div>
+      </div>
+      <div class="status" id="videoStatus">Noch kein Video geladen.</div>
+    </div>
+
+    <aside class="panel">
+      <h2>02 · Eigenes Branding</h2>
+      <label class="drop" for="logoFile">
+        <div style="font-size:25px">☁</div>
+        <strong>Logo als PNG auswählen</strong>
+        <span class="muted">Transparenter Hintergrund empfohlen</span>
+      </label>
+      <input id="logoFile" type="file" accept="image/png,image/webp,image/jpeg" class="hidden">
+      <div class="status" id="logoStatus">Noch kein Logo geladen.</div>
+
+      <div class="field">
+        <label for="position">Position</label>
+        <select id="position">
+          <option value="tr">Oben rechts</option>
+          <option value="tl">Oben links</option>
+          <option value="br">Unten rechts</option>
+          <option value="bl">Unten links</option>
+          <option value="center">Mitte</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="size">Logo-Größe <span id="sizeVal">16%</span></label>
+        <input id="size" type="range" min="5" max="40" value="16">
+      </div>
+
+      <div class="field">
+        <label for="opacity">Transparenz <span id="opacityVal">100%</span></label>
+        <input id="opacity" type="range" min="10" max="100" value="100">
+      </div>
+
+      <div class="field">
+        <label for="margin">Abstand zum Rand <span id="marginVal">3%</span></label>
+        <input id="margin" type="range" min="0" max="12" value="3">
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn secondary" id="clearBtn">Zurücksetzen</button>
+        <button type="button" class="btn" id="exportBtn" disabled>MP4 exportieren</button>
+      </div>
+      <div class="status" id="exportStatus"></div>
+
+      <p class="notice">Hinweis: cloudy.edits fügt dein eigenes Branding hinzu. Es entfernt keine Plattform-Herkunftshinweise oder fremde Wasserzeichen. Die Vorschau zeigt die Logo-Position; der Export läuft lokal im Browser.</p>
+    </aside>
+  </section>
+
+  <p class="muted" style="text-align:center;margin-top:26px">cloudy.edits · Deine Videos werden nicht auf einen Server hochgeladen.</p>
+</main>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+
+let videoURL = null;
+let logoURL = null;
+let logoImg = null;
+let videoFile = null;
+let logoFile = null;
+let isExporting = false;
+
+const video = $('video');
+const canvas = $('overlay');
+const ctx = canvas.getContext('2d');
+
+function updateExportButtonState() {
+  $('exportBtn').disabled = isExporting || !videoFile || !logoImg;
+  $('clearBtn').disabled = isExporting;
+}
+
+function getLogoRect(w, h) {
+  const pct = +$('size').value / 100;
+  const margin = +$('margin').value / 100;
+  const lw = Math.max(1, Math.round(w * pct));
+  const aspect = (logoImg && logoImg.naturalWidth && logoImg.naturalHeight)
+    ? (logoImg.naturalHeight / logoImg.naturalWidth)
+    : 1;
+  const lh = Math.max(1, Math.round(lw * aspect));
+  const m = Math.round(Math.min(w, h) * margin);
+
+  let x = m;
+  let y = m;
+  switch ($('position').value) {
+    case 'tr':
+      x = w - lw - m;
+      y = m;
+      break;
+    case 'bl':
+      x = m;
+      y = h - lh - m;
+      break;
+    case 'br':
+      x = w - lw - m;
+      y = h - lh - m;
+      break;
+    case 'center':
+      x = Math.round((w - lw) / 2);
+      y = Math.round((h - lh) / 2);
+      break;
+    case 'tl':
+    default:
+      x = m;
+      y = m;
+      break;
+  }
+  return { x, y, lw, lh };
+}
+
+function draw() {
+  if (!video.videoWidth || !video.videoHeight) return;
+  const w = video.videoWidth;
+  const h = video.videoHeight;
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
+  ctx.clearRect(0, 0, w, h);
+
+  if (!logoImg) return;
+  const { x, y, lw, lh } = getLogoRect(w, h);
+  const opacity = +$('opacity').value / 100;
+
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.drawImage(logoImg, x, y, lw, lh);
+  ctx.restore();
+}
+
+$('videoFile').addEventListener('change', e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  videoFile = file;
+  if (videoURL) URL.revokeObjectURL(videoURL);
+  videoURL = URL.createObjectURL(videoFile);
+  video.src = videoURL;
+  video.style.display = 'block';
+  $('previewHint').classList.add('hidden');
+  $('videoStatus').textContent = `Geladen: ${videoFile.name}`;
+  $('exportStatus').textContent = '';
+  updateExportButtonState();
+});
+
+video.addEventListener('loadedmetadata', draw);
+video.addEventListener('timeupdate', draw);
+video.addEventListener('seeked', draw);
+
+$('logoFile').addEventListener('change', e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  logoFile = file;
+  if (logoURL) URL.revokeObjectURL(logoURL);
+  logoURL = URL.createObjectURL(logoFile);
+
+  const img = new Image();
+  img.onload = () => {
+    logoImg = img;
+    draw();
+    $('logoStatus').textContent = `Logo geladen: ${logoFile.name}`;
+    $('exportStatus').textContent = '';
+    updateExportButtonState();
+  };
+  img.onerror = () => {
+    $('logoStatus').textContent = 'Logo konnte nicht geladen werden.';
+  };
+  img.src = logoURL;
+});
+
+['size', 'opacity', 'margin', 'position'].forEach(id => {
+  $(id).addEventListener('input', () => {
+    if (id === 'size') $('sizeVal').textContent = $('size').value + '%';
+    if (id === 'opacity') $('opacityVal').textContent = $('opacity').value + '%';
+    if (id === 'margin') $('marginVal').textContent = $('margin').value + '%';
+    draw();
+  });
+});
+
+$('clearBtn').addEventListener('click', () => {
+  logoImg = null;
+  logoFile = null;
+  if (logoURL) {
+    URL.revokeObjectURL(logoURL);
+    logoURL = null;
+  }
+  $('logoFile').value = '';
+  $('logoStatus').textContent = 'Logo entfernt.';
+  $('exportStatus').textContent = '';
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  updateExportButtonState();
+});
+
+$('exportBtn').addEventListener('click', async () => {
+  if (isExporting || !videoFile || !logoImg) return;
+  isExporting = true;
+  updateExportButtonState();
+  const status = $('exportStatus');
+  status.textContent = 'Export wird vorbereitet …';
+
+  try {
+    const { FFmpeg } = await import('https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
+    const { toBlobURL } = await import('https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js');
+
+    const ffmpeg = new FFmpeg();
+    ffmpeg.on('log', ({ message }) => {
+      if (message.includes('frame=')) {
+        status.textContent = 'Video wird gerendert …';
+      }
+    });
+
+    const base = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
+    await ffmpeg.load({
+      coreURL: await toBlobURL(base + '/ffmpeg-core.js', 'text/javascript'),
+      wasmURL: await toBlobURL(base + '/ffmpeg-core.wasm', 'application/wasm')
+    });
+
+    const rawExt = (videoFile.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const input = 'input.' + (rawExt || 'mp4');
+    await ffmpeg.writeFile(input, new Uint8Array(await videoFile.arrayBuffer()));
+    await ffmpeg.writeFile('brand.png', new Uint8Array(await logoFile.arrayBuffer()));
+
+    const w = video.videoWidth;
+    const h = video.videoHeight;
+    const { x, y, lw, lh } = getLogoRect(w, h);
+    const alpha = +$('opacity').value / 100;
+
+    const filter = `[1:v]scale=${lw}:${lh},format=rgba,colorchannelmixer=aa=${alpha}[logo];[0:v][logo]overlay=${x}:${y}:format=auto[out]`;
+
+    // Im Standard-@ffmpeg/core ist libx264 oft nicht enthalten; mpeg4 ist als Fallback meist verfügbar
+    await ffmpeg.exec([
+      '-i', input,
+      '-i', 'brand.png',
+      '-filter_complex', filter,
+      '-map', '[out]',
+      '-map', '0:a?',
+      '-c:v', 'mpeg4',
+      '-q:v', '4',
+      '-c:a', 'copy',
+      '-movflags', '+faststart',
+      'output.mp4'
+    ]);
+
+    const data = await ffmpeg.readFile('output.mp4');
+    const url = URL.createObjectURL(new Blob([data.buffer], { type: 'video/mp4' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cloudy-edits-export.mp4';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    status.textContent = 'Fertig! Dein Download wurde gestartet.';
+  } catch (err) {
+    console.error(err);
+    status.textContent = 'Export fehlgeschlagen (ggf. fehlender Codec im Browser-FFmpeg oder Cross-Origin-Beschränkung). Prüfe die Browser-Konsole für Details.';
+  } finally {
+    isExporting = false;
+    updateExportButtonState();
+  }
+});
+</script>
+</body>
+</html>
