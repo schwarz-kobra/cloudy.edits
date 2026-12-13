@@ -67,7 +67,7 @@
 <main class="wrap">
   <header class="top">
     <div class="brand"><div class="cloud">☁</div><span>cloudy.edits</span></div>
-    <span class="pill">VIDEO BRANDING STUDIO · V2</span>
+    <span class="pill">VIDEO BRANDING STUDIO · V3</span>
   </header>
 
   <section class="hero">
@@ -105,6 +105,29 @@
       <input id="logoFile" type="file" accept="image/png,image/webp,image/jpeg">
       <div class="status" id="logoStatus">Noch kein Logo geladen.</div>
 
+      <div class="field" style="border-top:1px solid var(--line);padding-top:16px">
+        <label style="justify-content:flex-start;gap:10px;align-items:center">
+          <input id="maskEnabled" type="checkbox" style="display:inline-block;width:17px;height:17px;accent-color:var(--accent)">
+          Eigenes eingebranntes Logo abdecken
+        </label>
+        <p class="muted" style="margin:6px 0 10px">Wähle die Ecke, in der dein altes eigenes Logo im Video sitzt. Der Bereich wird weichgezeichnet.</p>
+        <label for="maskPosition">Position des alten Logos</label>
+        <select id="maskPosition">
+          <option value="tr">Oben rechts</option>
+          <option value="br">Unten rechts</option>
+          <option value="tl">Oben links</option>
+          <option value="bl">Unten links</option>
+        </select>
+        <div class="field">
+          <label for="maskSize">Abdeckbereich <span id="maskSizeVal">18%</span></label>
+          <input id="maskSize" type="range" min="5" max="35" value="18">
+        </div>
+        <div class="field">
+          <label for="maskBlur">Weichzeichnung <span id="maskBlurVal">12</span></label>
+          <input id="maskBlur" type="range" min="2" max="28" value="12">
+        </div>
+      </div>
+
       <div class="field">
         <label for="position">Position</label>
         <select id="position">
@@ -136,7 +159,7 @@
       <div class="progress hidden" id="progress"><div id="progressBar"></div></div>
       <div class="status" id="exportStatus" aria-live="polite"></div>
 
-      <p class="notice">Hinweis: Du kannst dein eigenes hinzugefügtes Logo jederzeit entfernen oder das Originalvideo ohne Logo exportieren. Ein bereits fest in das Video eingebranntes Wasserzeichen kann dieser Editor nicht automatisch entfernen. Deine Videodatei wird nicht auf einen Server hochgeladen.</p>
+      <p class="notice">Hinweis: Du kannst dein eigenes neues Logo hinzufügen oder entfernen. Ein altes, fest eingebranntes eigenes Logo kannst du an einer ausgewählten Ecke weichzeichnen. Das stellt den verdeckten Bildinhalt nicht originalgetreu wieder her. Deine Videodatei bleibt auf deinem Gerät.</p>
     </aside>
   </section>
   <p class="muted" style="text-align:center;margin-top:26px">cloudy.edits · Deine Videos bleiben auf deinem Gerät.</p>
@@ -171,6 +194,22 @@ function updateButtons() {
   $('logoFile').disabled = exporting;
 }
 
+function getRect(w, h, sizePct, position) {
+  let rw = Math.max(2, Math.round(w * sizePct / 100));
+  let rh = Math.max(2, Math.round(h * sizePct / 100));
+  rw = Math.min(rw, w);
+  rh = Math.min(rh, h);
+  const pad = Math.round(Math.min(w, h) * 0.015);
+  let x = pad, y = pad;
+  if (position.includes('r')) x = w - rw - pad;
+  if (position.includes('b')) y = h - rh - pad;
+  return {
+    x: Math.max(0, Math.min(w - rw, x)),
+    y: Math.max(0, Math.min(h - rh, y)),
+    w: rw, h: rh
+  };
+}
+
 function getLogoRect(w, h) {
   if (!logoImg) return null;
   const pct = Number($('size').value) / 100;
@@ -178,9 +217,7 @@ function getLogoRect(w, h) {
   const aspect = logoImg.naturalHeight / logoImg.naturalWidth;
   let lw = Math.round(w * pct);
   let lh = Math.round(lw * aspect);
-  const maxW = Math.max(1, w - 2);
-  const maxH = Math.max(1, h - 2);
-  const scale = Math.min(1, maxW / lw, maxH / lh);
+  const scale = Math.min(1, (w - 2) / lw, (h - 2) / lh);
   lw = Math.max(1, Math.round(lw * scale));
   lh = Math.max(1, Math.round(lh * scale));
   const m = Math.round(Math.min(w, h) * marginPct);
@@ -192,9 +229,7 @@ function getLogoRect(w, h) {
     case 'center': x = Math.round((w - lw) / 2); y = Math.round((h - lh) / 2); break;
     default: x = m; y = m;
   }
-  x = Math.max(0, Math.min(w - lw, x));
-  y = Math.max(0, Math.min(h - lh, y));
-  return {x, y, lw, lh};
+  return {x:Math.max(0,Math.min(w-lw,x)), y:Math.max(0,Math.min(h-lh,y)), lw, lh};
 }
 
 function drawOverlay() {
@@ -203,12 +238,27 @@ function drawOverlay() {
   if (canvas.width !== w) canvas.width = w;
   if (canvas.height !== h) canvas.height = h;
   ctx.clearRect(0, 0, w, h);
-  if (!logoImg) return;
-  const rect = getLogoRect(w, h);
-  ctx.save();
-  ctx.globalAlpha = Number($('opacity').value) / 100;
-  ctx.drawImage(logoImg, rect.x, rect.y, rect.lw, rect.lh);
-  ctx.restore();
+
+  // Vorschau: ausgewählten Bereich des eigenen eingebrannten Logos weichzeichnen.
+  if ($('maskEnabled').checked) {
+    const r = getRect(w, h, Number($('maskSize').value), $('maskPosition').value);
+    const blurPx = Number($('maskBlur').value);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(r.x, r.y, r.w, r.h);
+    ctx.clip();
+    ctx.filter = `blur(${blurPx}px)`;
+    ctx.drawImage(video, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
+    ctx.restore();
+  }
+
+  if (logoImg) {
+    const r = getLogoRect(w, h);
+    ctx.save();
+    ctx.globalAlpha = Number($('opacity').value) / 100;
+    ctx.drawImage(logoImg, r.x, r.y, r.lw, r.lh);
+    ctx.restore();
+  }
 }
 
 function releaseVideoURL() {
@@ -239,10 +289,7 @@ $('videoFile').addEventListener('change', event => {
   updateButtons();
 });
 
-video.addEventListener('loadedmetadata', drawOverlay);
-video.addEventListener('seeked', drawOverlay);
-video.addEventListener('loadeddata', drawOverlay);
-window.addEventListener('resize', drawOverlay);
+['loadedmetadata','loadeddata','timeupdate','seeked'].forEach(name => video.addEventListener(name, drawOverlay));
 
 $('logoFile').addEventListener('change', event => {
   const file = event.target.files?.[0];
@@ -277,7 +324,7 @@ function removeLogo() {
   releaseLogoURL();
   $('logoFile').value = '';
   drawOverlay();
-  setStatus('logoStatus', 'Eigenes Logo entfernt.', 'success');
+  setStatus('logoStatus', 'Eigenes neues Logo entfernt.', 'success');
   setStatus('exportStatus', '');
   updateButtons();
 }
@@ -288,18 +335,26 @@ $('resetBtn').addEventListener('click', () => {
   $('size').value = '16';
   $('opacity').value = '100';
   $('margin').value = '3';
+  $('maskEnabled').checked = false;
+  $('maskPosition').value = 'tr';
+  $('maskSize').value = '18';
+  $('maskBlur').value = '12';
   $('sizeVal').textContent = '16%';
   $('opacityVal').textContent = '100%';
   $('marginVal').textContent = '3%';
+  $('maskSizeVal').textContent = '18%';
+  $('maskBlurVal').textContent = '12';
   removeLogo();
   drawOverlay();
 });
 
-['size','opacity','margin','position'].forEach(id => {
+['size','opacity','margin','position','maskEnabled','maskPosition','maskSize','maskBlur'].forEach(id => {
   $(id).addEventListener('input', () => {
     if (id === 'size') $('sizeVal').textContent = $('size').value + '%';
     if (id === 'opacity') $('opacityVal').textContent = $('opacity').value + '%';
     if (id === 'margin') $('marginVal').textContent = $('margin').value + '%';
+    if (id === 'maskSize') $('maskSizeVal').textContent = $('maskSize').value + '%';
+    if (id === 'maskBlur') $('maskBlurVal').textContent = $('maskBlur').value;
     drawOverlay();
   });
 });
@@ -310,8 +365,10 @@ async function getFFmpeg() {
   loadingFFmpeg = true;
   setStatus('exportStatus', 'Video-Engine wird geladen (beim ersten Mal kann es etwas dauern) …');
   try {
-    const { FFmpeg } = await import('https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js');
-    const { toBlobURL } = await import('https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js');
+    const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
+      import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js'),
+      import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js')
+    ]);
     const instance = new FFmpeg();
     instance.on('log', ({message}) => {
       if (message) console.debug('[cloudy.edits FFmpeg]', message);
@@ -323,10 +380,17 @@ async function getFFmpeg() {
         setStatus('exportStatus', `Video wird verarbeitet … ${pct}%`);
       }
     });
-    const base = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
-    const coreURL = await toBlobURL(base + '/ffmpeg-core.js', 'text/javascript');
-    const wasmURL = await toBlobURL(base + '/ffmpeg-core.wasm', 'application/wasm');
-    await instance.load({coreURL, wasmURL});
+
+    const coreBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd';
+    const ffmpegBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm';
+    const [coreURL, wasmURL, classWorkerURL] = await Promise.all([
+      toBlobURL(`${coreBase}/ffmpeg-core.js`, 'text/javascript'),
+      toBlobURL(`${coreBase}/ffmpeg-core.wasm`, 'application/wasm'),
+      toBlobURL(`${ffmpegBase}/worker.js`, 'text/javascript')
+    ]);
+
+    // classWorkerURL vermeidet, dass der Browser den Worker direkt von einem fremden CDN startet.
+    await instance.load({coreURL, wasmURL, classWorkerURL});
     ffmpeg = instance;
     return ffmpeg;
   } finally {
@@ -347,24 +411,40 @@ $('exportBtn').addEventListener('click', async () => {
   setStatus('exportStatus', 'Export wird vorbereitet …');
   updateButtons();
 
-  let inputName = 'input.' + safeExt(videoFile.name);
+  const inputName = 'input.' + safeExt(videoFile.name);
   try {
     const engine = await getFFmpeg();
     setStatus('exportStatus', 'Videodatei wird vorbereitet …');
     await engine.writeFile(inputName, new Uint8Array(await videoFile.arrayBuffer()));
 
     const w = video.videoWidth, h = video.videoHeight;
-    if (!w || !h) throw new Error('Die Videovorschau ist noch nicht bereit. Bitte warte kurz und versuche es erneut.');
+    if (!w || !h) throw new Error('Die Videovorschau ist noch nicht bereit. Bitte warte kurz.');
 
     const args = ['-i', inputName];
-    let filter = null;
+    const filters = [];
+    let currentVideo = '0:v';
+
+    if ($('maskEnabled').checked) {
+      const r = getRect(w, h, Number($('maskSize').value), $('maskPosition').value);
+      const blur = Number($('maskBlur').value);
+      filters.push(`[0:v]split[base][blurSource]`);
+      filters.push(`[blurSource]crop=${r.w}:${r.h}:${r.x}:${r.y},boxblur=${blur}:1[blurred]`);
+      filters.push(`[base][blurred]overlay=${r.x}:${r.y}[masked]`);
+      currentVideo = 'masked';
+    }
+
     if (logoImg && logoFile) {
       await engine.writeFile('brand.png', new Uint8Array(await logoFile.arrayBuffer()));
-      const rect = getLogoRect(w, h);
+      const r = getLogoRect(w, h);
       const alpha = (Number($('opacity').value) / 100).toFixed(2);
       args.push('-loop','1','-i','brand.png');
-      filter = `[1:v]scale=${rect.lw}:${rect.lh},format=rgba,colorchannelmixer=aa=${alpha}[logo];[0:v][logo]overlay=${rect.x}:${rect.y}:format=auto[outv]`;
-      args.push('-filter_complex', filter, '-map', '[outv]');
+      filters.push(`[1:v]scale=${r.lw}:${r.lh},format=rgba,colorchannelmixer=aa=${alpha}[logo]`);
+      filters.push(`[${currentVideo}][logo]overlay=${r.x}:${r.y}:format=auto[outv]`);
+      currentVideo = 'outv';
+    }
+
+    if (filters.length) {
+      args.push('-filter_complex', filters.join(';'), '-map', `[${currentVideo}]`);
     } else {
       args.push('-map','0:v:0');
     }
@@ -388,7 +468,10 @@ $('exportBtn').addEventListener('click', async () => {
     setStatus('exportStatus', 'Fertig! Dein MP4-Download wurde gestartet.', 'success');
   } catch (error) {
     console.error('[cloudy.edits Exportfehler]', error);
-    const message = error?.message || String(error);
+    let message = error?.message || String(error);
+    if (/worker|origin|cross.?origin|securityerror/i.test(message)) {
+      message += ' — Der Browser blockiert den FFmpeg-Worker. Prüfe, ob die CDN-Dateien erreichbar sind und ob die Website über HTTPS läuft.';
+    }
     setStatus('exportStatus', `Export fehlgeschlagen: ${message}`, 'error');
   } finally {
     exporting = false;
